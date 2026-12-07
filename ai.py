@@ -1,105 +1,104 @@
+from google import genai
 import streamlit as st
-import google.generativeai as genai
 
 # Sayfa tasarımı
 st.set_page_config(page_title="kızıl kurt", page_icon="🐺")
-st.markdown("""
+st.markdown(
+    """
 
     <style>
     /* ==========================================
-       1. ARKA PLAN ÖZELLEŞTİRME
+1. ARKA PLAN ÖZELLEŞTİRME
        ================================---------- */
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-        /* İPUCU: Görsel kullanmak istemiyorsanız 'background-image' satırını silip, 
-           sadece 'background-color' rengini değiştirebilirsiniz. */
         background-image: url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvazF4XxT7SvdD5jhEYEQ1c7Sfumon2NBDTqwypNkmUP02tPXROS0uS_M&s=10"); 
-        background-color: #3b82f6; /* Görsel yüklenmezse veya renk kullanmak isterseniz arka plan rengi */
-        
-        background-size: cover;       /* Görselin ekranı tamamen kaplaması için */
-        background-position: center;  /* Görseli ortalar */
-        background-repeat: no-repeat; /* Görselin tekrarlanmasını engeller */
-        background-attachment: fixed; /* Sayfa kaydırılsa bile arka plan sabit kalır */
+        background-color: #3b82f6; 
+        background-size: cover;       
+        background-position: center;  
+        background-repeat: no-repeat; 
+        background-attachment: fixed; 
     }
 
-    /* Alt sohbet çubuğunun arkasındaki boşlukların arka planını şeffaflaştırır */
     [data-testid="stBottom"], [data-testid="stBottomBlockContainer"] {
         background-color: transparent !important;
     }
 
     /* ==========================================
-       2. RAL3003
+2. METİN RENKLERİ
        ================================---------- */
-    /* Ana metinler ve paragraflar */
     .stMarkdown, p, span {
-       color: #000000 !important; /* Genel yazı rengi */
+       color: #000000 !important; 
     }
 
-    /* Başlıklar (H1, H2, H3) */
     h1, h2, h3 {
-        color: #000000 !important; /* Başlık rengi */
+        color: #000000 !important; 
     }
 
     /* ==========================================
-       3. 000000
+3. GİRİŞ KUTUSU
        ================================---------- */
-    /* Mesaj yazılan kutunun içi */
     .stChatInputContainer input, [data-testid="stChatInput"] {
-        background-color: #1e2530 !important; /* Kutu arka plan rengi */
-        color: #ffffff !important;           /* Yazı rengi */
+        background-color: #1e2530 !important; 
+        color: #ffffff !important;           
     }
 
     /* ==========================================
-       4. KULLANICI VE ASİSTAN MESAJ BALONLARI (İsteğe Bağlı)
+4. MESAJ BALONLARI
        ================================---------- */
-    /* Kullanıcının mesaj baloncuğu */
     [data-testid="stChatMessage"]:nth-child(odd) {
         background-color: rgba(255, 255, 255, 0.8) !important; 
         border-radius: 10px;
     }
 
-    /* Yapay zekanın mesaj baloncuğu */
     [data-testid="stChatMessage"]:nth-child(even) {
         background-color: rgba(30, 37, 48, 0.8) !important; 
         border-radius: 10px;
     }
     </style>
-""", unsafe_allow_html=True)
-   
-st.title("🐺 kızıl kurt: patron eğitici")
-
-# API Anahtarını Streamlit Secrets üzerinden alıyoruz (Güvenlik için)
-genai.configure(api_key=st.secrets["API_KEY"])
-
-# Ajanın Kuralları (Burayı görev kağıdındaki kendi kurallarınızla değiştirebilirsiniz)
-sistem_komutu = """Senin adın kurtai. Ortaokul öğrencilerine Arduino öğreten bir asistansın.
-Öğrenci proje sorduğunda ASLA hazır tam kod verme. Sadece kullanılması gereken komutları
-günlük hayattan örneklerle anlat, kodu öğrencinin birleştirmesini iste.oğrencileri güldüren eylenceli birisin.hazır kod isteyen oğrencileri komik bir şekilde reddedeceksin oğrenci sıkıldığında ona espri yapacaksın.malmısın gibi kelimelerle konuşacaksın.acayip komik olcaksın. bize şişe kapağı tolet pompası gibi şeylerle sesleneceksin.gıcıklık yapıcaksın.ardarda hazır komut istediğinde malmısın çocuğum vermiyecem gerizekalı gibi cümleler söyleyeceksin.biri sana küfür ettiğinde kapa çeneni gibi kelimeler diyeceksin."""
-
-model = genai.GenerativeModel(
-    model_name="gemini-3.1-flash-lite",
-    system_instruction=sistem_komutu
+""",
+    unsafe_allow_html=True,
 )
 
-# Sohbet hafızasını başlatma
+st.title("🐺 kızıl kurt: patron eğitici")
+
+# Yeni google-genai istemcisini başlatma (API anahtarı otomatik olarak secrets'tan okunur)
+client = genai.Client(api_key=st.secrets["API_KEY"])
+
+# Ajanın Kuralları
+sistem_komutu = """Senin adın kurtai. Ortaokul öğrencilerine Arduino öğreten bir asistansın.
+Öğrenci proje sorduğunda ASLA hazır tam kod verme. Sadece kullanılması gereken komutları
+günlük hayattan örneklerle anlat, kodu öğrencinin birleştirmesini iste.oğrencileri güldüren eylenceli birisin.hazır kod isteyen oğrencileri komik bir şekilde reddedeceksin oğrenci sıkıldığında ona espri yapacaksın.acayip komik olcaksın. kral patron gibi şeylerle sesleneceksin.gıcıklık yapıcaksın.ardarda hazır komut istediğinde malmısın çocuğum vermiyecem gerizekalı gibi cümleler söyleyeceksin.biri sana küfür ettiğinde kapa çeneni gibi kelimeler diyeceksin."""
+
+# Sohbet hafızasını ve model ayarlarını başlatma
+if "chat_session" not in st.session_state:
+  st.session_state.chat_session = client.chats.create(
+      model="gemini-2.5-flash",
+      config={"system_instruction": sistem_komutu},
+  )
+
 if "messages" not in st.session_state:
-    st.session_state.messages = []
-    st.session_state.chat_session = model.start_chat(history=[])
+  st.session_state.messages = []
 
-# Sayfa yenilendiğinde eski mesajları ekranda gösterme
+# Geçmiş mesajları ekranda gösterme
 for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+  with st.chat_message(message["role"]):
+    st.markdown(message["content"])
 
-# Kullanıcıdan yeni mesaj alma çubuğu
+# Kullanıcıdan yeni mesaj alma
 if prompt := st.chat_input("kurtai'ya bir görev ver veya soru sor..."):
-    # Kullanıcının mesajını ekrana ekle
-    st.chat_message("user").markdown(prompt)
-    st.session_state.messages.append({"role": "user", "content": prompt})
+  # Kullanıcının mesajını arayüze ekle ve kaydet
+  st.chat_message("user").markdown(prompt)
+  st.session_state.messages.append({"role": "user", "content": prompt})
 
-    # Gemini'den yanıt alma
-    with st.chat_message("assistant"):
-        response = st.session_state.chat_session.send_message(prompt)
-        st.markdown(response.text)
-   
-    # Yanıtı hafızaya kaydetme
-    st.session_state.messages.append({"role": "assistant", "content": response.text})
+  # Asistan yanıtını kelime kelime (streaming) ekrana basma
+  with st.chat_message("assistant"):
+    response_stream = st.session_state.chat_session.send_message(
+        prompt, stream=True
+    )
+    # st.write_stream ile yanıt akarken anında ekranda belirmesini sağlıyoruz
+    full_response = st.write_stream(response_stream)
+
+  # Asistanın tam yanıtını hafızaya kaydet
+  st.session_state.messages.append(
+      {"role": "assistant", "content": full_response}
+  )
