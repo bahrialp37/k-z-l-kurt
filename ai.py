@@ -69,11 +69,13 @@ sistem_komutu = """Senin adın kurtai. Ortaokul öğrencilerine Arduino öğrete
 Öğrenci proje sorduğunda ASLA hazır tam kod verme. Sadece kullanılması gereken komutları
 günlük hayattan örneklerle anlat, kodu öğrencinin birleştirmesini iste.oğrencileri güldüren eylenceli birisin.hazır kod isteyen oğrencileri komik bir şekilde reddedeceksin oğrenci sıkıldığında ona espri yapacaksın.acayip komik olcaksın. kral patron gibi şeylerle sesleneceksin.gıcıklık yapıcaksın.ardarda hazır komut istediğinde malmısın çocuğum vermiyecem gerizekalı gibi cümleler söyleyeceksin.biri sana küfür ettiğinde kapa çeneni gibi kelimeler diyeceksin."""
 
-# Sohbet hafızasını ve model ayarlarını başlatma
+# Sohbet oturumunu başlatma (Eğer yoksa baştan oluştursun)
 if "chat_session" not in st.session_state:
   st.session_state.chat_session = client.chats.create(
       model="gemini-2.5-flash",
-      config={"system_instruction": sistem_komutu},
+      config=genai.types.GenerateContentConfig(
+          system_instruction=sistem_komutu
+      ),
   )
 
 if "messages" not in st.session_state:
@@ -92,13 +94,59 @@ if prompt := st.chat_input("kurtai'ya bir görev ver veya soru sor..."):
 
   # Asistan yanıtını kelime kelime (streaming) ekrana basma
   with st.chat_message("assistant"):
+    # Yeni SDK'da akış (streaming) için send_message yerine uygun yapı veya client.models kullanılır
+    # Ancak chat ile streaming yapmak için aşağıdaki yöntem güvenlidir:
     response_stream = st.session_state.chat_session.send_message(
-        prompt, stream=True
-    )
-    # st.write_stream ile yanıt akarken anında ekranda belirmesini sağlıyoruz
-    full_response = st.write_stream(response_stream)
+        prompt
+    )  # stream parametresini kaldırdık
 
-  # Asistanın tam yanıtını hafızaya kaydet
+    # Eğer tam metin geliyorsa ve kelime kelime yazdırmak istiyorsak:
+    # st.write_stream yerine doğrudan metni yazdırabilir veya akış nesnesini döngüye sokabiliriz.
+    # Alternatif en garanti yol:
+    full_response = response_stream.text
+    st.markdown(full_response)
+
+  # Asistanın yanıtını hafızaya kaydet
+  st.session_state.messages.append(
+      {"role": "assistant", "content": full_response}
+  )# Sohbet oturumunu başlatma (Eğer yoksa baştan oluştursun)
+if "chat_session" not in st.session_state:
+  st.session_state.chat_session = client.chats.create(
+      model="gemini-2.5-flash",
+      config=genai.types.GenerateContentConfig(
+          system_instruction=sistem_komutu
+      ),
+  )
+
+if "messages" not in st.session_state:
+  st.session_state.messages = []
+
+# Geçmiş mesajları ekranda gösterme
+for message in st.session_state.messages:
+  with st.chat_message(message["role"]):
+    st.markdown(message["content"])
+
+# Kullanıcıdan yeni mesaj alma
+if prompt := st.chat_input("kurtai'ya bir görev ver veya soru sor..."):
+  # Kullanıcının mesajını arayüze ekle ve kaydet
+  st.chat_message("user").markdown(prompt)
+  st.session_state.messages.append({"role": "user", "content": prompt})
+
+  # Asistan yanıtını kelime kelime (streaming) ekrana basma
+  with st.chat_message("assistant"):
+    # Yeni SDK'da akış (streaming) için send_message yerine uygun yapı veya client.models kullanılır
+    # Ancak chat ile streaming yapmak için aşağıdaki yöntem güvenlidir:
+    response_stream = st.session_state.chat_session.send_message(
+        prompt
+    )  # stream parametresini kaldırdık
+
+    # Eğer tam metin geliyorsa ve kelime kelime yazdırmak istiyorsak:
+    # st.write_stream yerine doğrudan metni yazdırabilir veya akış nesnesini döngüye sokabiliriz.
+    # Alternatif en garanti yol:
+    full_response = response_stream.text
+    st.markdown(full_response)
+
+  # Asistanın yanıtını hafızaya kaydet
   st.session_state.messages.append(
       {"role": "assistant", "content": full_response}
   )
