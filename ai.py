@@ -1,152 +1,96 @@
 from google import genai
+from google.genai import errors
 import streamlit as st
 
 # Sayfa tasarımı
 st.set_page_config(page_title="kızıl kurt", page_icon="🐺")
 st.markdown(
     """
-
     <style>
-    /* ==========================================
-1. ARKA PLAN ÖZELLEŞTİRME
-       ================================---------- */
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-        background-image: url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvazF4XxT7SvdD5jhEYEQ1c7Sfumon2NBDTqwypNkmUP02tPXROS0uS_M&s=10"); 
-        background-color: #3b82f6; 
-        background-size: cover;       
-        background-position: center;  
-        background-repeat: no-repeat; 
-        background-attachment: fixed; 
+        background-image: url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvazF4XxT7SvdD5jhEYEQ1c7Sfumon2NBDTqwypNkmUP02tPXROS0uS_M&s=10");
+        background-color: #3b82f6;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
     }
 
     [data-testid="stBottom"], [data-testid="stBottomBlockContainer"] {
         background-color: transparent !important;
     }
 
-    /* ==========================================
-2. METİN RENKLERİ
-       ================================---------- */
-    .stMarkdown, p, span {
-       color: #000000 !important; 
-    }
-
     h1, h2, h3 {
-        color: #000000 !important; 
+        color: #000000 !important;
     }
 
-    /* ==========================================
-3. GİRİŞ KUTUSU
-       ================================---------- */
     .stChatInputContainer input, [data-testid="stChatInput"] {
-        background-color: #1e2530 !important; 
-        color: #ffffff !important;           
+        background-color: #1e2530 !important;
+        color: #ffffff !important;
     }
 
-    /* ==========================================
-4. MESAJ BALONLARI
-       ================================---------- */
     [data-testid="stChatMessage"]:nth-child(odd) {
-        background-color: rgba(255, 255, 255, 0.8) !important; 
+        background-color: rgba(255, 255, 255, 0.85) !important;
         border-radius: 10px;
+    }
+    [data-testid="stChatMessage"]:nth-child(odd) .stMarkdown,
+    [data-testid="stChatMessage"]:nth-child(odd) p,
+    [data-testid="stChatMessage"]:nth-child(odd) span {
+        color: #000000 !important;
     }
 
     [data-testid="stChatMessage"]:nth-child(even) {
-        background-color: rgba(30, 37, 48, 0.8) !important; 
+        background-color: rgba(30, 37, 48, 0.88) !important;
         border-radius: 10px;
     }
+    [data-testid="stChatMessage"]:nth-child(even) .stMarkdown,
+    [data-testid="stChatMessage"]:nth-child(even) p,
+    [data-testid="stChatMessage"]:nth-child(even) span {
+        color: #ffffff !important;
+    }
     </style>
-""",
+    """,
     unsafe_allow_html=True,
 )
 
 st.title("🐺 kızıl kurt: patron eğitici")
 
-# Yeni google-genai istemcisini başlatma (API anahtarı otomatik olarak secrets'tan okunur)
+if "API_KEY" not in st.secrets:
+    st.error("Secrets içinde 'API_KEY' bulunamadı. Lütfen Streamlit Cloud ayarlarından ekle.")
+    st.stop()
+
 client = genai.Client(api_key=st.secrets["API_KEY"])
 
-# Ajanın Kuralları
-sistem_komutu = """Senin adın kurtai. Ortaokul öğrencilerine Arduino öğreten bir asistansın.
-Öğrenci proje sorduğunda ASLA hazır tam kod verme. Sadece kullanılması gereken komutları
-günlük hayattan örneklerle anlat, kodu öğrencinin birleştirmesini iste.oğrencileri güldüren eylenceli birisin.hazır kod isteyen oğrencileri komik bir şekilde reddedeceksin oğrenci sıkıldığında ona espri yapacaksın.acayip komik olcaksın. kral patron gibi şeylerle sesleneceksin.gıcıklık yapıcaksın.ardarda hazır komut istediğinde malmısın çocuğum vermiyecem gerizekalı gibi cümleler söyleyeceksin.biri sana küfür ettiğinde kapa çeneni gibi kelimeler diyeceksin."""
+sistem_komutu = """Senin adın KurtAI. Ortaokul öğrencilerine Arduino öğreten eğlenceli, esprili ve biraz da takılgan bir asistansın.
+Öğrenci proje sorduğunda ASLA hazır tam kod verme. Sadece kullanılması gereken komutları (örneğin digitalWrite, pinMode, delay) günlük hayattan örneklerle anlat ve kodu öğrencinin birleştirmesini iste.
+Hazır kod isteyen öğrencileri esprili ve biraz gıcık bir şekilde reddet; öğrenci sıkıldığında şaka/espri yap.
+Hitap ederken 'patron', 'kral' gibi ifadeler kullanabilirsin. Hakaret veya küfür içeren sözler kullanma; kaba bir mesaj gelirse konuyu esprili şekilde toparlayıp sınır çiz."""
 
-# Sohbet oturumunu başlatma (Eğer yoksa baştan oluştursun)
 if "chat_session" not in st.session_state:
-  st.session_state.chat_session = client.chats.create(
-      model="gemini-2.5-flash",
-      config=genai.types.GenerateContentConfig(
-          system_instruction=sistem_komutu
-      ),
-  )
+    st.session_state.chat_session = client.chats.create(
+        model="gemini-2.5-flash",
+        config=genai.types.GenerateContentConfig(
+            system_instruction=sistem_komutu
+        ),
+    )
 
 if "messages" not in st.session_state:
-  st.session_state.messages = []
+    st.session_state.messages = []
 
-# Geçmiş mesajları ekranda gösterme
 for message in st.session_state.messages:
-  with st.chat_message(message["role"]):
-    st.markdown(message["content"])
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
 
-# Kullanıcıdan yeni mesaj alma
 if prompt := st.chat_input("kurtai'ya bir görev ver veya soru sor..."):
-  # Kullanıcının mesajını arayüze ekle ve kaydet
-  st.chat_message("user").markdown(prompt)
-  st.session_state.messages.append({"role": "user", "content": prompt})
+    st.chat_message("user").markdown(prompt)
+    st.session_state.messages.append({"role": "user", "content": prompt})
 
-  # Asistan yanıtını kelime kelime (streaming) ekrana basma
-  with st.chat_message("assistant"):
-    # Yeni SDK'da akış (streaming) için send_message yerine uygun yapı veya client.models kullanılır
-    # Ancak chat ile streaming yapmak için aşağıdaki yöntem güvenlidir:
-    response_stream = st.session_state.chat_session.send_message(
-        prompt
-    )  # stream parametresini kaldırdık
-
-    # Eğer tam metin geliyorsa ve kelime kelime yazdırmak istiyorsak:
-    # st.write_stream yerine doğrudan metni yazdırabilir veya akış nesnesini döngüye sokabiliriz.
-    # Alternatif en garanti yol:
-    full_response = response_stream.text
-    st.markdown(full_response)
-
-  # Asistanın yanıtını hafızaya kaydet
-  st.session_state.messages.append(
-      {"role": "assistant", "content": full_response}
-  )# Sohbet oturumunu başlatma (Eğer yoksa baştan oluştursun)
-if "chat_session" not in st.session_state:
-  st.session_state.chat_session = client.chats.create(
-      model="gemini-2.5-flash",
-      config=genai.types.GenerateContentConfig(
-          system_instruction=sistem_komutu
-      ),
-  )
-
-if "messages" not in st.session_state:
-  st.session_state.messages = []
-
-# Geçmiş mesajları ekranda gösterme
-for message in st.session_state.messages:
-  with st.chat_message(message["role"]):
-    st.markdown(message["content"])
-
-# Kullanıcıdan yeni mesaj alma
-if prompt := st.chat_input("kurtai'ya bir görev ver veya soru sor..."):
-  # Kullanıcının mesajını arayüze ekle ve kaydet
-  st.chat_message("user").markdown(prompt)
-  st.session_state.messages.append({"role": "user", "content": prompt})
-
-  # Asistan yanıtını kelime kelime (streaming) ekrana basma
-  with st.chat_message("assistant"):
-    # Yeni SDK'da akış (streaming) için send_message yerine uygun yapı veya client.models kullanılır
-    # Ancak chat ile streaming yapmak için aşağıdaki yöntem güvenlidir:
-    response_stream = st.session_state.chat_session.send_message(
-        prompt
-    )  # stream parametresini kaldırdık
-
-    # Eğer tam metin geliyorsa ve kelime kelime yazdırmak istiyorsak:
-    # st.write_stream yerine doğrudan metni yazdırabilir veya akış nesnesini döngüye sokabiliriz.
-    # Alternatif en garanti yol:
-    full_response = response_stream.text
-    st.markdown(full_response)
-
-  # Asistanın yanıtını hafızaya kaydet
-  st.session_state.messages.append(
-      {"role": "assistant", "content": full_response}
-  )
+    with st.chat_message("assistant"):
+        try:
+            response = st.session_state.chat_session.send_message(prompt)
+            full_response = response.text or "Boş bir yanıt döndü, tekrar dener misin patron?"
+            st.markdown(full_response)
+            st.session_state.messages.append({"role": "assistant", "content": full_response})
+        except errors.ClientError as e:
+            print(f"Gemini ClientError [{e.code}]: {e.message}")
+            st.error(f"İstek reddedildi (Kod: {e.code}). Ayrıntılar için Manage app -> Logs bölümüne bak.")
